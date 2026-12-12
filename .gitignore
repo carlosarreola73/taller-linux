@@ -1,0 +1,20 @@
+# Virtual machine disk images, ISOs, NVRAM state and logs
+lab-qemu/disks/*.qcow2
+lab-qemu/disks/*.img
+lab-qemu/disks/*.vmdk
+!lab-qemu/disks/.gitkeep
+
+lab-qemu/iso/*.iso
+!lab-qemu/iso/README_ISOS.md
+!lab-qemu/iso/.gitkeep
+
+lab-qemu/nvram/*.fd
+!lab-qemu/nvram/.gitkeep
+
+lab-qemu/logs/*.log
+!lab-qemu/logs/.gitkeep
+
+# OS generated files
+.DS_Store
+Thumbs.db
+*.tmp

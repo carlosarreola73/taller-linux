@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio: Servicios Web, FTP y Samba en Arch Linux - UNISITE</title>
+    <style>
+        :root {
+            /* Paleta Oficial UNISITE - Carrera de Ingeniería en Sistemas */
+            --ac: #03A9F4;           /* Relleno / Azul Primario Sistemas */
+            --ac-on: #0A0B0D;        /* Texto sobre relleno */
+            --ac-text: #0277BD;      /* Texto azul corporativo */
+            --ac-lt: #81D4FA;        /* Acento azul claro */
+            --ac-soft: #0F2833;      /* Contenedor suave */
+            --blue-ink: #4FC3F7;     /* Enlaces y resaltados */
+            --paper: #0F1217;        /* Fondo oscuro institucional */
+            --card: #171B22;         /* Tarjeta / Contenedor */
+            --ink: #EEF3FA;          /* Texto principal */
+            --muted: #A8B3C4;        /* Texto secundario */
+            --line: #2A313C;         /* Bordes y separadores */
+            --code-bg: #07090D;      /* Fondo bloques de código */
+            --accent-green: #00E676; /* Estado activo / éxito */
+            --accent-gold: #FFD54F;  /* Advertencias / Destacados */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--paper);
+            color: var(--ink);
+            font-family: 'Roboto', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Bar Institucional */
+        .topbar {
+            height: 70px;
+            background: rgba(15, 18, 23, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            z-index: 100;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .brand-logo {
+            height: 48px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .brand-text {
+            border-left: 2px solid var(--ac);
+            padding-left: 14px;
+        }
+
+        .brand-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--ink);
+        }
+
+        .brand-sub {
+            font-size: 0.78rem;
+            color: var(--ac);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .top-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+
+        .docente-badge {
+            background: rgba(3, 169, 244, 0.12);
+            border: 1px solid var(--ac);
+            color: var(--ac-lt);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* Contenedor del Slide */
+        .deck-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px 25px;
+            overflow: hidden;
+        }
+
+        .slide {
+            position: absolute;
+            width: 94%;
+            max-width: 1250px;
+            height: 92%;
+            max-height: 820px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 35px 45px;
+            display: none;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(3, 169, 244, 0.05);
+            opacity: 0;
+            transform: scale(0.98) translateY(10px);
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow-y: auto;
+        }
+
+        #slide-2 .slide-body {
+            gap: 12px;
+        }
+
+        #slide-2 .grid-3 {
+            gap: 16px;
+            margin-top: 4px;
+        }
+
+        #slide-2 .info-box {
+            padding: 14px 18px;
+        }
+
+        #slide-2 .info-box p {
+            font-size: 0.92rem;
+            line-height: 1.45;
+        }
+
+        #slide-4 .slide-body {
+            gap: 10px;
+        }
+
+        #slide-4 .grid-2 {
+            gap: 16px;
+            margin-top: 4px;
+            align-items: stretch;
+        }
+
+        #slide-4 .info-box {
+            padding: 14px 18px;
+        }
+
+        #slide-4 pre {
+            padding: 8px 12px;
+            font-size: 0.81rem;
+            line-height: 1.35;
+            margin-top: 6px;
+        }
+
+        #slide-4 ul.styled-list li {
+            margin-bottom: 6px;
+            font-size: 0.88rem;
+            line-height: 1.35;
+        }
+
+        #slide-7 .slide-body, #slide-12 .slide-body {
+            gap: 12px;
+        }
+
+        #slide-7 pre, #slide-12 pre {
+            padding: 10px 16px;
+            font-size: 0.84rem;
+            line-height: 1.38;
+        }
+
+        #slide-7 .info-box, #slide-12 .info-box {
+            padding: 12px 18px;
+        }
+
+        .slide.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        /* Elementos del Slide */
+        .slide-tag {
+            color: var(--ac);
+            font-size: 0.85rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .slide-tag::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--ac);
+            box-shadow: 0 0 10px var(--ac);
+        }
+
+        h1.slide-title {
+            font-size: 2.2rem;
+            color: var(--ink);
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 20px;
+        }
+
+        h2.slide-title {
+            font-size: 1.85rem;
+            color: var(--ink);
+            font-weight: 700;
+            line-height: 1.25;
+            margin-bottom: 18px;
+            border-bottom: 2px solid var(--line);
+            padding-bottom: 12px;
+        }
+
+        .highlight-blue {
+            color: var(--ac);
+        }
+
+        .slide-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: var(--ink);
+        }
+
+        /* Layouts en columnas */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-top: 10px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        /* Tarjetas de Información */
+        .info-box {
+            background: rgba(15, 40, 51, 0.4);
+            border: 1px solid var(--line);
+            border-left: 4px solid var(--ac);
+            border-radius: 8px;
+            padding: 18px 20px;
+        }
+
+        .info-box.accent-gold {
+            border-left-color: var(--accent-gold);
+            background: rgba(255, 213, 79, 0.05);
+        }
+
+        .info-box.accent-green {
+            border-left-color: var(--accent-green);
+            background: rgba(0, 230, 118, 0.05);
+        }
+
+        .info-box h3 {
+            font-size: 1.15rem;
+            color: var(--ac-lt);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-box p, .info-box ul {
+            font-size: 0.95rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        ul.styled-list {
+            list-style: none;
+            padding-left: 5px;
+        }
+
+        ul.styled-list li {
+            position: relative;
+            padding-left: 22px;
+            margin-bottom: 8px;
+        }
+
+        ul.styled-list li::before {
+            content: "▹";
+            position: absolute;
+            left: 0;
+            color: var(--ac);
+            font-weight: bold;
+        }
+
+        /* Bloques de Código */
+        pre {
+            background-color: var(--code-bg);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 14px 18px;
+            overflow-x: auto;
+            font-family: 'Consolas', 'Fira Code', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #E0E0E0;
+        }
+
+        pre code {
+            color: var(--blue-ink);
+        }
+
+        .code-cmd {
+            color: #81D4FA;
+        }
+
+        .code-comment {
+            color: #607D8B;
+            font-style: italic;
+        }
+
+        .code-keyword {
+            color: #FF80AB;
+            font-weight: 600;
+        }
+
+        /* Tablas */
+        table.tech-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 0.92rem;
+        }
+
+        table.tech-table th {
+            background-color: var(--ac-soft);
+            color: var(--ac-lt);
+            text-align: left;
+            padding: 12px 14px;
+            border-bottom: 2px solid var(--ac);
+        }
+
+        table.tech-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--line);
+            color: var(--ink);
+        }
+
+        table.tech-table tr:hover td {
+            background: rgba(3, 169, 244, 0.05);
+        }
+
+        /* Slide Portada */
+        .cover-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            position: relative;
+        }
+
+        .cover-logo {
+            max-width: 280px;
+            margin-bottom: 25px;
+            filter: drop-shadow(0 0 15px rgba(3, 169, 244, 0.25));
+        }
+
+        .cover-faculty {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--ac);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+        }
+
+        .cover-title {
+            font-size: 2.7rem;
+            font-weight: 900;
+            color: var(--ink);
+            line-height: 1.15;
+            max-width: 900px;
+            margin-bottom: 18px;
+        }
+
+        .cover-sub {
+            font-size: 1.25rem;
+            color: var(--ac-lt);
+            margin-bottom: 35px;
+            max-width: 800px;
+        }
+
+        .signature-box {
+            border-top: 1px solid var(--line);
+            padding-top: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .signature-label {
+            font-size: 0.85rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .signature-name {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--ac);
+        }
+
+        .signature-title {
+            font-size: 0.9rem;
+            color: var(--ink);
+        }
+
+        /* Bottom Controls */
+        .bottombar {
+            height: 60px;
+            background: rgba(15, 18, 23, 0.95);
+            border-top: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            z-index: 100;
+        }
+
+        .progress-container {
+            flex: 1;
+            max-width: 450px;
+            height: 6px;
+            background: var(--line);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 0 25px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--ac-text), var(--ac));
+            width: 6.66%;
+            transition: width 0.3s ease;
+        }
+
+        .controls-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-btn {
+            background: var(--card);
+            border: 1px solid var(--line);
+            color: var(--ink);
+            padding: 7px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-btn:hover {
+            background: var(--ac);
+            color: var(--ac-on);
+            border-color: var(--ac);
+            box-shadow: 0 0 15px rgba(3, 169, 244, 0.4);
+        }
+
+        .slide-counter {
+            font-family: monospace;
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: var(--ac-lt);
+            min-width: 75px;
+            text-align: center;
+        }
+
+        /* Badge Pills */
+        .pill {
+            display: inline-block;
+            background: rgba(3, 169, 244, 0.15);
+            color: var(--ac-lt);
+            border: 1px solid var(--ac);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOPBAR INSTITUCIONAL UNISITE -->
+    <header class="topbar">
+        <div class="brand-container">
+            <img src="assets/img/logo_full_dark.png" alt="UNISITE Logo" class="brand-logo" onerror="this.src='https://www.unisite.com.mx/img/logo_full_dark.png'">
+            <div class="brand-text">
+                <div class="brand-title">UNIVERSIDAD UNISITE</div>
+                <div class="brand-sub">Ingeniería en Sistemas Computacionales</div>
+            </div>
+        </div>
+        <div class="top-meta">
+            <span>Taller administracion linux</span>
+            <div class="docente-badge">ING. Juan Carlos Arreola López</div>
+        </div>
+    </header>
+
+    <!-- SLIDES CONTAINER -->
+    <main class="deck-container">
+
+        <!-- SLIDE 1: PORTADA -->
+        <article class="slide active" id="slide-1">
+            <div class="cover-container">
+                <img src="assets/img/logo_full_dark.png" alt="UNISITE" class="cover-logo" onerror="this.src='https://www.unisite.com.mx/img/logo_full_dark.png'">
+                <div class="cover-faculty">Ingeniería en Sistemas Computacionales</div>
+                <h1 class="cover-title">TALLER ADMINISTRACION LINUX</h1>
+                <p class="cover-sub">Despliegue y Aseguramiento Paso a Paso de Servicios Web (Apache), FTP Seguro (vsftpd) y Samba (SMB/CIFS) sobre Arch Linux Server</p>
+                <div class="signature-box">
+                    <span class="signature-label">Instructor Titular del Taller:</span>
+                    <span class="signature-name">ING. Juan Carlos Arreola López</span>
+                    <span class="signature-title">Especialista en Infraestructura, Redes y Administración de Servidores GNU/Linux</span>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 2: OBJETIVOS -->
+        <article class="slide" id="slide-2">
+            <div class="slide-tag">Módulo Didáctico &bull; Diapositiva 02</div>
+            <h2 class="slide-title">Objetivos de Aprendizaje y Competencias</h2>
+            <div class="slide-body">
+                <p>El propósito de este laboratorio intensivo es desarrollar las capacidades críticas de un Ingeniero en Sistemas para desplegar infraestructura en entornos de producción con alta seguridad, control fino y rendimiento óptimo.</p>
+                <div class="grid-3">
+                    <div class="info-box">
+                        <h3><span class="pill">01</span> Despliegue Base</h3>
+                        <p>Dominio del proceso de arranque UEFI, particionado GPT, inyección del sistema mediante <code>pacstrap</code> y gestión de servicios nativos de inicialización con <code>systemd</code>.</p>
+                    </div>
+                    <div class="info-box">
+                        <h3><span class="pill">02</span> Servicios Core</h3>
+                        <p>Implementación de Apache HTTP Server con Virtual Hosts y cifrado TLS, VSFTPD con confinamiento Chroot, y Samba para interoperabilidad en entornos heterogéneos.</p>
+                    </div>
+                    <div class="info-box">
+                        <h3><span class="pill">03</span> Seguridad y Auditoría</h3>
+                        <p>Configuración de reglas de firewall con UFW, gestión estricta de permisos POSIX (Octal/Simbólico), usuarios sin shell interactivo y auditoría en tiempo real con <code>ss</code> y <code>journalctl</code>.</p>
+                    </div>
+                </div>
+                <div class="info-box accent-gold" style="margin-top: 10px;">
+                    <strong>Metodología de Trabajo:</strong> Enfoque 100% práctico en consola CLI, guiado paso a paso sin asistentes automáticos para comprender a fondo los ficheros de configuración reales del sistema operativo.
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 3: TOPOLOGÍA -->
+        <article class="slide" id="slide-3">
+            <div class="slide-tag">Arquitectura &bull; Diapositiva 03</div>
+            <h2 class="slide-title">Topología de Red del Laboratorio</h2>
+            <div class="slide-body">
+                <p>Esquema de comunicación cliente-servidor implementado en el centro de cómputo UNISITE:</p>
+                <div class="grid-2">
+                    <div class="info-box">
+                        <h3>Detalles de la Infraestructura</h3>
+                        <ul class="styled-list">
+                            <li><strong>Hostname:</strong> <code>srv-unisite.localdomain</code></li>
+                            <li><strong>Dirección IP Servidor:</strong> Asignación Estática / Puente LAN</li>
+                            <li><strong>Dominio Local:</strong> <code>srv-unisite.local</code></li>
+                            <li><strong>Clientes Evaluadores:</strong> Equipos Windows 10/11 y Linux Desktop</li>
+                            <li><strong>Filtrado de Paquetes:</strong> UFW habilitado con política <em>Default Deny Incoming</em></li>
+                        </ul>
+                    </div>
+                    <div class="info-box accent-green">
+                        <h3>Matriz de Puertos y Servicios</h3>
+                        <pre><code>[Clientes LAN] ---> [Firewall UFW]
+  │
+  ├──► TCP 22     : SSH Administración Remota
+  ├──► TCP 80/443 : Apache Web Server (HTTP/HTTPS)
+  ├──► TCP 21     : VSFTPD Control
+  ├──► TCP 40000+ : VSFTPD Canales Pasivos de Datos
+  └──► TCP 139/445: Samba SMB/CIFS File Sharing</code></pre>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 4: INSTALACIÓN ARCH LINUX -->
+        <article class="slide" id="slide-4">
+            <div class="slide-tag">Fase 1 &bull; Diapositiva 04</div>
+            <h2 class="slide-title">Despliegue Base de Arch Linux Server</h2>
+            <div class="slide-body">
+                <p>A diferencia de otras distribuciones, Arch Linux ofrece un entorno minimalista sin bloatware ni configuraciones predeterminadas inseguras:</p>
+                <div class="grid-2">
+                    <div class="info-box">
+                        <h3>Pasos de Instalación Cruciales</h3>
+                        <ul class="styled-list">
+                            <li>1. Arranque UEFI verificado en <code>/sys/firmware/efi/efivars</code>.</li>
+                            <li>2. Particionamiento con <code>cfdisk /dev/sda</code> (ESP FAT32 + Linux Swap + Ext4 Root).</li>
+                            <li>3. Formateo y montaje de particiones en <code>/mnt</code> y <code>/mnt/boot</code>.</li>
+                            <li>4. Despliegue de paquetes base con <code>pacstrap</code>:
+                                <pre><code>pacstrap /mnt base linux linux-firmware base-devel nano networkmanager sudo openssh</code></pre>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="info-box">
+                        <h3>Configuración del Sistema en Chroot</h3>
+                        <p>Tras ejecutar <code>arch-chroot /mnt</code>:</p>
+                        <pre><code># Zona horaria y reloj de hardware
+ln -sf /usr/share/zoneinfo/America/Mexico_City /etc/localtime && hwclock --systohc
+
+# Localización en español mexicano
+echo "es_MX.UTF-8 UTF-8" >> /etc/locale.gen && locale-gen
+echo "LANG=es_MX.UTF-8" > /etc/locale.conf
+
+# Hostname y Bootloader GRUB UEFI
+echo "srv-unisite" > /etc/hostname
+grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=GRUB_UNISITE
+grub-mkconfig -o /boot/grub/grub.cfg</code></pre>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 5: SEGURIDAD INICIAL -->
+        <article class="slide" id="slide-5">
+            <div class="slide-tag">Fase 1 &bull; Diapositiva 05</div>
+            <h2 class="slide-title">Endurecimiento Inicial y Cuentas de Acceso</h2>
+            <div class="slide-body">
+                <p>Regla de oro de la administración de sistemas: <em>Nunca operar como root directamente</em>.</p>
+                <div class="grid-2">
+                    <div class="info-box">
+                        <h3>Gestión de Usuarios y Sudo</h3>
+                        <ul class="styled-list">
+                            <li>Asignación de contraseña robusta a superusuario <code>root</code>.</li>
+                            <li>Creación del usuario docente/operativo <code>adminlab</code>:
+                                <pre><code>useradd -m -g users -G wheel -s /bin/bash adminlab
+passwd adminlab</code></pre>
+                            </li>
+                            <li>Habilitación del grupo <code>wheel</code> en <code>/etc/sudoers</code> para ejecución de comandos con privilegios elevados.</li>
+                        </ul>
+                    </div>
+                    <div class="info-box">
+                        <h3>Servicio Remoto SSH y Red</h3>
+                        <ul class="styled-list">
+                            <li>Activación persistente de NetworkManager:
+                                <pre><code>sudo systemctl enable --now NetworkManager</code></pre>
+                            </li>
+                            <li>Activación del demonio OpenSSH:
+                                <pre><code>sudo systemctl enable --now sshd</code></pre>
+                            </li>
+                            <li>Verificación de dirección IP y conectividad saliente:
+                                <pre><code>ip addr show
+ping -c 2 unisite.com.mx</code></pre>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 6: FUNDAMENTOS WEB -->
+        <article class="slide" id="slide-6">
+            <div class="slide-tag">Fase 2 &bull; Diapositiva 06</div>
+            <h2 class="slide-title">Fundamentos del Servicio Web (Apache HTTP)</h2>
+            <div class="slide-body">
+                <div class="grid-2">
+                    <div class="info-box">
+                        <h3>Ecosistema Apache en Arch Linux</h3>
+                        <p>El paquete oficial se denomina <code>apache</code> y el demonio de sistema operativo es <code>httpd.service</code>.</p>
+                        <ul class="styled-list" style="margin-top: 10px;">
+                            <li><strong>Binario:</strong> <code>/usr/bin/httpd</code></li>
+                            <li><strong>Configuración Principal:</strong> <code>/etc/httpd/conf/httpd.conf</code></li>
+                            <li><strong>Directorio Virtual Hosts:</strong> <code>/etc/httpd/conf/extra/httpd-vhosts.conf</code></li>
+                            <li><strong>DocumentRoot Estándar:</strong> <code>/srv/http/</code></li>
+                            <li><strong>Usuario del Demonio:</strong> <code>http:http</code></li>
+                        </ul>
+                    </div>
+                    <div class="info-box accent-gold">
+                        <h3>Instalación y Activación de Módulos</h3>
+                        <pre><code>sudo pacman -S --noconfirm apache openssl</code></pre>
+                        <p style="margin-top: 10px;">En <code>/etc/httpd/conf/httpd.conf</code> se activan los módulos requeridos para producción:</p>
+                        <pre><code>LoadModule ssl_module modules/mod_ssl.so
+LoadModule socache_shmcb_module modules/mod_socache_shmcb.so
+LoadModule rewrite_module modules/mod_rewrite.so
+Include conf/extra/httpd-vhosts.conf
+Include conf/extra/httpd-ssl.conf</code></pre>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 7: VHOSTS WEB -->
+        <article class="slide" id="slide-7">
+            <div class="slide-tag">Fase 2 &bull; Diapositiva 07</div>
+            <h2 class="slide-title">Configuración de Virtual Hosts en Apache</h2>
+            <div class="slide-body">
+                <p>Permite alojar el portal corporativo de UNISITE con aislamiento de carpetas y logs de acceso:</p>
+                <pre><code># /etc/httpd/conf/extra/httpd-vhosts.conf
+&lt;VirtualHost *:80&gt;
+    ServerAdmin soporte@unisite.com.mx
+    DocumentRoot "/srv/http/unisite/public_html"
+    ServerName srv-unisite.local
+    ServerAlias www.srv-unisite.local
+    ErrorLog "/srv/http/unisite/logs/error_log"
+    CustomLog "/srv/http/unisite/logs/access_log" combined
+
+    &lt;Directory "/srv/http/unisite/public_html"&gt;
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    &lt;/Directory&gt;
+&lt;/VirtualHost&gt;</code></pre>
+                <div class="info-box accent-green">
+                    <strong>Comprobación Didáctica:</strong> Ejecutar siempre <code>sudo apachectl configtest</code> antes de reiniciar el demonio. La respuesta esperada debe ser <code>Syntax OK</code>.
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 8: SEGURIDAD WEB & TLS -->
+        <article class="slide" id="slide-8">
+            <div class="slide-tag">Fase 2 &bull; Diapositiva 08</div>
+            <h2 class="slide-title">Cifrado TLS/SSL y Permisos en el Directorio Web</h2>
+            <div class="slide-body">
+                <div class="grid-2">
+                    <div class="info-box">
+                        <h3>1. Generación de Certificado Criptográfico</h3>
+                        <p>Generación de par de llaves asimétricas RSA de 2048 bits con certificado X.509:</p>
+                        <pre><code>sudo openssl req -x509 -nodes -days 365 \
+  -newkey rsa:2048 \
+  -keyout /etc/httpd/conf/server.key \
+  -out /etc/httpd/conf/server.crt \
+  -subj "/C=MX/ST=Jal/O=UNISITE/CN=srv-unisite.local"
+
+sudo chmod 600 /etc/httpd/conf/server.key</code></pre>
+                    </div>
+                    <div class="info-box">
+                        <h3>2. Permisos y Estructura Web</h3>
+                        <p>Creación del árbol de directorios y asignación al usuario <code>http</code>:</p>
+                        <pre><code>sudo mkdir -p /srv/http/unisite/{public_html,logs}
+sudo chown -R http:http /srv/http/unisite
+sudo chmod -R 755 /srv/http/unisite
+
+# Firewall para Web
+sudo ufw allow 80/tcp comment 'HTTP'
+sudo ufw allow 443/tcp comment 'HTTPS'
+sudo systemctl restart httpd</code></pre>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 9: FUNDAMENTOS FTP -->
+        <article class="slide" id="slide-9">
+            <div class="slide-tag">Fase 3 &bull; Diapositiva 09</div>
+            <h2 class="slide-title">Servicio de Transferencia Segura: vsftpd</h2>
+            <div class="slide-body">
+                <p><strong>VSFTPD (*Very Secure FTP Daemon*)</strong> es la referencia en servidores de transferencia de archivos por su robustez ante ataques de saturación y su arquitectura basada en privilegios divididos.</p>
+                <div class="grid-2">
+                    <div class="info-box">
+                        <h3>El Desafío de los Modos Activo vs Pasivo</h3>
+                        <ul class="styled-list">
+                            <li><strong>Modo Activo:</strong> El servidor inicia la conexión de datos hacia el cliente desde el puerto 20. Frecuentemente bloqueado por firewalls de clientes.</li>
+                            <li><strong>Modo Pasivo (Implementado):</strong> El cliente solicita un puerto efímero al servidor. Indispensable fijar un rango pasivo en el firewall.</li>
+                        </ul>
+                    </div>
+                    <div class="info-box accent-gold">
+                        <h3>Parámetros en <code>/etc/vsftpd.conf</code></h3>
+                        <pre><code># Habilitar modo pasivo con rango estricto
+pasv_enable=YES
+pasv_min_port=40000
+pasv_max_port=40100
+
+# Reglas UFW correspondientes
+sudo ufw allow 20:21/tcp comment 'FTP Control'
+sudo ufw allow 40000:40100/tcp comment 'FTP Pasivo'</code></pre>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 10: CHROOT VSFTPD -->
+        <article class="slide" id="slide-10">
+            <div class="slide-tag">Fase 3 &bull; Diapositiva 10</div>
+            <h2 class="slide-title">Jaula Chroot y Cuentas sin Shell Interactivo</h2>
+            <div class="slide-body">
+                <div class="grid-2">
+                    <div class="info-box">
+                        <h3>Aislamiento por Jaula Chroot</h3>
+                        <p>Evita que un usuario FTP navegue a <code>/etc</code>, <code>/var</code> u otras zonas sensibles del servidor:</p>
+                        <pre><code># En /etc/vsftpd.conf
+chroot_local_user=YES
+allow_writeable_chroot=YES
+user_sub_token=$USER
+local_root=/srv/ftp/$USER
+
+# Lista blanca obligatoria
+userlist_enable=YES
+userlist_file=/etc/vsftpd.userlist
+userlist_deny=NO</code></pre>
+                    </div>
+                    <div class="info-box">
+                        <h3>Creación de Cuentas Confinadas</h3>
+                        <pre><code># Usuario sin shell de sistema
+sudo useradd -m -s /sbin/nologin ftpuser1
+sudo passwd ftpuser1
+echo "ftpuser1" | sudo tee -a /etc/vsftpd.userlist
+
+# Directorios y permisos Chroot
+sudo mkdir -p /srv/ftp/ftpuser1/upload
+sudo chown root:root /srv/ftp/ftpuser1
+sudo chmod 755 /srv/ftp/ftpuser1
+sudo chown ftpuser1:ftpuser1 /srv/ftp/ftpuser1/upload
+sudo chmod 775 /srv/ftp/ftpuser1/upload</code></pre>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 11: FUNDAMENTOS SAMBA -->
+        <article class="slide" id="slide-11">
+            <div class="slide-tag">Fase 4 &bull; Diapositiva 11</div>
+            <h2 class="slide-title">Interoperabilidad Multiplataforma con Samba</h2>
+            <div class="slide-body">
+                <p><strong>Samba</strong> implementa el protocolo de red <strong>SMB/CIFS</strong>, permitiendo compartir almacenamiento y recursos entre sistemas heterogéneos (Linux, Windows y macOS).</p>
+                <div class="grid-3">
+                    <div class="info-box">
+                        <h3>Demonio <code>smbd</code></h3>
+                        <p>Atiende peticiones de archivos, autenticación a nivel de usuario, control de permisos y bloqueo de registros (Puertos TCP 139 y 445).</p>
+                    </div>
+                    <div class="info-box">
+                        <h3>Demonio <code>nmbd</code></h3>
+                        <p>Gestiona la resolución de nombres NetBIOS y la aparición del servidor en el vecindario de red de Windows (Puertos UDP 137 y 138).</p>
+                    </div>
+                    <div class="info-box">
+                        <h3>Base de Datos TDB</h3>
+                        <p>Almacena las contraseñas criptográficas con <code>smbpasswd</code>, independientes de las contraseñas del sistema Linux en <code>/etc/shadow</code>.</p>
+                    </div>
+                </div>
+                <div class="info-box accent-green" style="margin-top: 10px;">
+                    <strong>Paquetes en Arch Linux:</strong> <code>sudo pacman -S --noconfirm samba smbclient</code>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 12: CONFIGURACIÓN SAMBA -->
+        <article class="slide" id="slide-12">
+            <div class="slide-tag">Fase 4 &bull; Diapositiva 12</div>
+            <h2 class="slide-title">Recursos Compartidos en <code>/etc/samba/smb.conf</code></h2>
+            <div class="slide-body">
+                <pre><code># /etc/samba/smb.conf
+[global]
+   workgroup = WORKGROUP
+   server string = Servidor Samba Arch Linux - UNISITE
+   security = user
+   map to guest = Bad User
+   server min protocol = SMB2
+
+[Publico_Unisite]
+   comment = Documentacion Publica UNISITE
+   path = /srv/samba/publico
+   public = yes
+   read only = yes
+
+[Sistemas_Privado]
+   comment = Directorio Privado Ingenieria en Sistemas
+   path = /srv/samba/sistemas
+   valid users = @smbusers
+   read only = no
+   create mask = 0660
+   directory mask = 0770</code></pre>
+                <div class="info-box">
+                    <strong>Auditoría con <code>testparm</code>:</strong> Herramienta obligatoria para validar que el archivo de configuración no posea errores de sintaxis antes de reiniciar <code>smb.service</code>.
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 13: MATRIZ DE PERMISOS -->
+        <article class="slide" id="slide-13">
+            <div class="slide-tag">Seguridad Integral &bull; Diapositiva 13</div>
+            <h2 class="slide-title">Matriz de Puertos, Permisos POSIX y Rutas</h2>
+            <div class="slide-body">
+                <table class="tech-table">
+                    <thead>
+                        <tr>
+                            <th>Servicio</th>
+                            <th>Puertos / Protocolo</th>
+                            <th>Ruta en Servidor</th>
+                            <th>Usuario / Grupo</th>
+                            <th>Permiso POSIX</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>SSH</strong></td>
+                            <td>TCP 22</td>
+                            <td><code>/etc/ssh/</code></td>
+                            <td><code>root:root</code></td>
+                            <td>600 / 700</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Web HTTP</strong></td>
+                            <td>TCP 80</td>
+                            <td><code>/srv/http/unisite/public_html</code></td>
+                            <td><code>http:http</code></td>
+                            <td>755 (rwxr-xr-x)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Web HTTPS</strong></td>
+                            <td>TCP 443</td>
+                            <td><code>/etc/httpd/conf/server.key</code></td>
+                            <td><code>root:root</code></td>
+                            <td>600 (rw-------)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>FTP Control</strong></td>
+                            <td>TCP 21</td>
+                            <td><code>/srv/ftp/user1</code> (Jaula)</td>
+                            <td><code>root:root</code></td>
+                            <td>755 (No editable)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>FTP Datos</strong></td>
+                            <td>TCP 40000 - 40100</td>
+                            <td><code>/srv/ftp/user1/upload</code></td>
+                            <td><code>user1:user1</code></td>
+                            <td>775 (Subida activa)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Samba Privado</strong></td>
+                            <td>TCP 139, 445</td>
+                            <td><code>/srv/samba/sistemas</code></td>
+                            <td><code>root:smbusers</code></td>
+                            <td>770 (rwxrwx---)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <!-- SLIDE 14: AUDITORÍA Y MONITOREO -->
+        <article class="slide" id="slide-14">
+            <div class="slide-tag">Verificación &bull; Diapositiva 14</div>
+            <h2 class="slide-title">Comandos de Auditoría y Verificación de Servicios</h2>
+            <div class="slide-body">
+                <div class="grid-2">
+                    <div class="info-box">
+                        <h3>1. Monitoreo de Sockets y Procesos</h3>
+                        <pre><code># Inspeccionar todos los puertos a la escucha
+sudo ss -tulnp | grep -E ':(80|443|21|139|445)'
+
+# Estado de los demonios con systemd
+sudo systemctl status httpd vsftpd smb --no-pager</code></pre>
+                        <p style="margin-top: 10px;">Verifica que los sockets estén asociados al proceso correspondiente y no haya colisiones de puertos.</p>
+                    </div>
+                    <div class="info-box">
+                        <h3>2. Auditoría de Logs en Tiempo Real</h3>
+                        <pre><code># Bitácora de accesos Web Apache
+sudo tail -f /srv/http/unisite/logs/unisite-access_log
+
+# Registro de transferencias FTP
+sudo tail -f /var/log/vsftpd.log
+
+# Bitácora de conexiones Samba
+sudo tail -f /var/log/samba/%m.log
+
+# Logs del kernel e init con journalctl
+sudo journalctl -u httpd -f</code></pre>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- SLIDE 15: CONCLUSIONES Y FIRMA -->
+        <article class="slide" id="slide-15">
+            <div class="cover-container">
+                <div class="slide-tag">¡Misión Cumplida! &bull; Diapositiva 15</div>
+                <h1 class="cover-title" style="font-size: 2.1rem; margin-bottom: 10px;">¡Lo Logramos! Lo que nos llevamos de este Taller</h1>
+                <p class="cover-sub" style="font-size: 1.02rem; margin-bottom: 20px;">¡Muchas felicidades por llegar hasta aquí! Meterse a las entrañas de Linux desde cero no es cualquier cosa, y hoy demostraron que tienen todo para levantar y administrar servidores como verdaderos profesionales.</p>
+                
+                <div class="grid-2" style="width: 100%; max-width: 850px; text-align: left; margin-bottom: 16px;">
+                    <div class="info-box">
+                        <h3 style="color: var(--ac);"><span class="pill" style="background: rgba(3,169,244,0.2);">🌐 WEB</span> Apache al 100</h3>
+                        <p>Levantaste tu propio sitio web con dominio local y certificado seguro SSL bien puesto, para que la navegación esté protegida.</p>
+                    </div>
+                    <div class="info-box">
+                        <h3 style="color: var(--ac);"><span class="pill" style="background: rgba(3,169,244,0.2);">📁 FTP</span> Seguro y enjaulado</h3>
+                        <p>Configuraste vsftpd con los usuarios bien aislados: pueden subir y bajar sus archivos a gusto, sin meterse a donde no deben.</p>
+                    </div>
+                    <div class="info-box">
+                        <h3 style="color: var(--ac);"><span class="pill" style="background: rgba(3,169,244,0.2);">🤝 SAMBA</span> Amistad con Windows</h3>
+                        <p>Pusiste a convivir dos mundos. Ahora cualquier equipo en la red puede compartir carpetas y trabajar en equipo sin problemas de permisos.</p>
+                    </div>
+                    <div class="info-box">
+                        <h3 style="color: var(--ac);"><span class="pill" style="background: rgba(3,169,244,0.2);">🛡️ BLINDAJE</span> Todo bajo control</h3>
+                        <p>Le pusiste candado a los puertos con el firewall UFW y afinaste los permisos en Linux. ¡Aquí nadie entra sin tu visto bueno!</p>
+                    </div>
+                </div>
+
+                <!-- DESPEDIDA Y DEDICATORIA -->
+                <div style="margin: 6px 0 16px 0; padding: 12px 24px; background: rgba(3, 169, 244, 0.08); border: 1px solid var(--ac-lt); border-radius: 10px; max-width: 850px; width: 100%; text-align: center;">
+                    <div style="font-size: 1.15rem; font-weight: 700; color: var(--ink); margin-bottom: 4px;">
+                        ¡Muchas Gracias por su Atención y Participación!
+                    </div>
+                    <p style="font-size: 1.02rem; color: var(--ac-lt); font-style: italic; margin: 0;">
+                        “Este taller está dedicado es para la recuperación de salud, del amigo Luis Casillas.”
+                    </p>
+                </div>
+
+                <div class="signature-box">
+                    <span class="signature-name">ING. Juan Carlos Arreola López</span>
+                    <span class="signature-title">Universidad UNISITE &bull; Facultad de Ingeniería en Sistemas Computacionales</span>
+                    <div style="font-size: 0.8rem; color: var(--muted); margin-top: 4px;">Guadalajara, Jalisco, México &bull; 2026</div>
+                </div>
+            </div>
+        </article>
+
+    </main>
+
+    <!-- BOTTOM BAR: NAVEGACIÓN Y CONTROLES -->
+    <footer class="bottombar">
+        <div class="controls-group">
+            <button class="nav-btn" id="prev-btn" onclick="prevSlide()">◀ Anterior</button>
+            <button class="nav-btn" id="next-btn" onclick="nextSlide()">Siguiente ▶</button>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-fill" id="progress-bar"></div>
+        </div>
+
+        <div class="controls-group">
+            <span class="slide-counter" id="slide-num">01 / 15</span>
+            <button class="nav-btn" onclick="toggleFullScreen()">⛶ Pantalla Completa</button>
+        </div>
+    </footer>
+
+    <!-- SCRIPT DE INTERACTIVIDAD -->
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 15;
+
+        function updateSlide() {
+            // Ocultar todos los slides
+            for (let i = 1; i <= totalSlides; i++) {
+                const el = document.getElementById(`slide-${i}`);
+                if (el) {
+                    el.classList.remove('active');
+                }
+            }
+
+            // Mostrar el slide actual
+            const activeEl = document.getElementById(`slide-${currentSlide}`);
+            if (activeEl) {
+                activeEl.classList.add('active');
+            }
+
+            // Actualizar contador
+            const paddedCurrent = String(currentSlide).padStart(2, '0');
+            const paddedTotal = String(totalSlides).padStart(2, '0');
+            document.getElementById('slide-num').innerText = `${paddedCurrent} / ${paddedTotal}`;
+
+            // Actualizar barra de progreso
+            const percentage = (currentSlide / totalSlides) * 100;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+
+            // Estado de botones
+            document.getElementById('prev-btn').disabled = (currentSlide === 1);
+            document.getElementById('next-btn').disabled = (currentSlide === totalSlides);
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                currentSlide++;
+                updateSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 1) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error intentando activar pantalla completa: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // Navegación por teclado
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                currentSlide = 1;
+                updateSlide();
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                currentSlide = totalSlides;
+                updateSlide();
+            } else if (e.key === 'f' || e.key === 'F') {
+                e.preventDefault();
+                toggleFullScreen();
+            }
+        });
+
+        // Inicializar
+        updateSlide();
+    </script>
+</body>
+</html>
