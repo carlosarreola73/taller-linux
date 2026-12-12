@@ -11,7 +11,7 @@ Este directorio (`lab-qemu/iso/`) está destinado a contener los archivos de ima
 | Sistema / Componente | Nombre Esperado en esta Carpeta | Tamaño Aprox. | Enlace Oficial de Descarga |
 | :--- | :--- | :--- | :--- |
 | **Arch Linux Server** | `archlinux.iso` | ~1.1 GB | [Mirror Oficial Arch Linux](https://archlinux.org/download/) |
-| **Windows 10 Client** | `win10.iso` | ~6.7 GB | [Microsoft Software Download](https://www.microsoft.com/es-es/software-download/windows10ISO) |
+| **Windows 10 Client** | `windows10.iso` | ~6.7 GB | [Microsoft Software Download](https://www.microsoft.com/es-es/software-download/windows10ISO) |
 | **Drivers VirtIO Windows**| `virtio-win.iso` | ~600 MB | [Fedora VirtIO Win Stable](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso) |
 
 ---
